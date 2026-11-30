@@ -6515,6 +6515,14 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
+.lando-footer-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.72rem;
+}
+
 .lando-footer-cta-btn {
   position: relative;
   overflow: hidden;
@@ -6540,6 +6548,30 @@ input[type='range']::-moz-range-thumb {
     color 0.26s var(--ease-out),
     border-color 0.26s var(--ease-out),
     box-shadow 0.26s var(--ease-out);
+}
+
+.lando-footer-cta-btn__mark {
+  inline-size: 1.06rem;
+  block-size: 1.06rem;
+  flex: none;
+  pointer-events: none;
+  display: block;
+}
+
+.lando-footer-cta-btn--github {
+  background: rgba(17, 18, 17, 0.78);
+  border-color: rgba(244, 244, 237, 0.28);
+  color: #f4f4ed;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+.lando-footer-cta-btn--github::before {
+  background: #d2ff00;
+}
+
+.lando-footer-cta-btn--github .lando-footer-cta-btn__icon {
+  border-color: rgba(244, 244, 237, 0.42);
+  color: #d2ff00;
 }
 
 .lando-footer-cta-btn::before {
@@ -6598,6 +6630,12 @@ input[type='range']::-moz-range-thumb {
     box-shadow:
       0 14px 36px rgba(210, 255, 0, 0.34),
       0 0 0 3px rgba(210, 255, 0, 0.18);
+  }
+
+  .lando-footer-cta-btn--github:hover,
+  .lando-footer-cta-btn--github:focus-visible {
+    color: #111211;
+    border-color: #d2ff00;
   }
 
   .lando-footer-cta-btn:hover::before,

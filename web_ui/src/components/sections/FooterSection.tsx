@@ -221,14 +221,59 @@ export function FooterSection({ reducedMotion }: FooterSectionProps) {
               </div>
             ) : null}
 
-            {isOnAssignmentRoute ? (
-              <Link
-                to="/"
-                aria-label="QUAY VỀ TRANG CHỦ"
-                className="lando-footer-cta-btn"
-                onClick={(e) => navigateWithCurtain('/', e)}
+            <div className="lando-footer-cta-row">
+              {isOnAssignmentRoute ? (
+                <Link
+                  to="/"
+                  aria-label="QUAY VỀ TRANG CHỦ"
+                  className="lando-footer-cta-btn"
+                  onClick={(e) => navigateWithCurtain('/', e)}
+                >
+                  <SplitHoverText text="QUAY VỀ TRANG CHỦ" />
+                  <span className="lando-footer-cta-btn__icon" aria-hidden="true">
+                    <span className="lando-footer-cta-btn__arrow lando-footer-cta-btn__arrow--primary">
+                      ↗
+                    </span>
+                    <span className="lando-footer-cta-btn__arrow lando-footer-cta-btn__arrow--clone">
+                      ↗
+                    </span>
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  to="/phan-cong"
+                  aria-label="XEM CHI TIẾT PHÂN CÔNG"
+                  className="lando-footer-cta-btn"
+                  onClick={(e) => handleOpenSubpage('/phan-cong', e)}
+                >
+                  <SplitHoverText text="XEM CHI TIẾT PHÂN CÔNG" />
+                  <span className="lando-footer-cta-btn__icon" aria-hidden="true">
+                    <span className="lando-footer-cta-btn__arrow lando-footer-cta-btn__arrow--primary">
+                      ↗
+                    </span>
+                    <span className="lando-footer-cta-btn__arrow lando-footer-cta-btn__arrow--clone">
+                      ↗
+                    </span>
+                  </span>
+                </Link>
+              )}
+
+              <a
+                href="https://github.com/gmaanx/firefly-project"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Mở mã nguồn dự án trên GitHub (tab mới)"
+                className="lando-footer-cta-btn lando-footer-cta-btn--github"
               >
-                <SplitHoverText text="QUAY VỀ TRANG CHỦ" />
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                  className="lando-footer-cta-btn__mark"
+                >
+                  <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.38-1.33-1.75-1.33-1.75-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.02 0c2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.21.7.82.58A12 12 0 0 0 12 .5Z" />
+                </svg>
+                <SplitHoverText text="GITHUB DỰ ÁN" />
                 <span className="lando-footer-cta-btn__icon" aria-hidden="true">
                   <span className="lando-footer-cta-btn__arrow lando-footer-cta-btn__arrow--primary">
                     ↗
@@ -237,25 +282,8 @@ export function FooterSection({ reducedMotion }: FooterSectionProps) {
                     ↗
                   </span>
                 </span>
-              </Link>
-            ) : (
-              <Link
-                to="/phan-cong"
-                aria-label="XEM CHI TIẾT PHÂN CÔNG"
-                className="lando-footer-cta-btn"
-                onClick={(e) => handleOpenSubpage('/phan-cong', e)}
-              >
-                <SplitHoverText text="XEM CHI TIẾT PHÂN CÔNG" />
-                <span className="lando-footer-cta-btn__icon" aria-hidden="true">
-                  <span className="lando-footer-cta-btn__arrow lando-footer-cta-btn__arrow--primary">
-                    ↗
-                  </span>
-                  <span className="lando-footer-cta-btn__arrow lando-footer-cta-btn__arrow--clone">
-                    ↗
-                  </span>
-                </span>
-              </Link>
-            )}
+              </a>
+            </div>
           </div>
         </div>
 
