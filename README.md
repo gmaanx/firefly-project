@@ -1,298 +1,147 @@
-# Dự án Thuật toán Đom đóm Firefly Algorithm
+# Firefly Algorithm — Cài đặt, Thực nghiệm & Trực quan hóa
 
-Bộ khung mã nguồn Python cho bài tập nhóm cài đặt, thực nghiệm và trực quan hóa Thuật toán Đom đóm.
+![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-Core-013243?logo=numpy&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?logo=threedotjs&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
 
-Phần TV10 được triển khai cùng `simulations/experiments.py` và
-`main_export.py`. Chạy `python main_export.py` để xuất toàn bộ dữ liệu JSON;
-luồng này chỉ cần NumPy và không phụ thuộc matplotlib. Các file TV10 gồm
-`multimodal_optimization.json`, `tv10_complexity.json` và
-`tv10_alpha_hybrid.json` trong `data_exports/`.
+Dự án môn học Trí tuệ Nhân tạo (UEH) triển khai đầy đủ **Thuật toán Đom đóm (Firefly Algorithm — Xin-She Yang, 2008)** từ lõi toán học bằng Python, hệ thống kiểm chứng định lượng trên các hàm chuẩn đến giao diện web tương tác và ứng dụng nén ảnh màu RGB 24-bit.
 
-## 1. Cấu trúc thư mục
+---
+
+## Tổng quan
+
+Dự án được tổ chức thành hai nhánh đồng bộ qua hợp đồng dữ liệu **8 file JSON** (`data_exports/` → `web_ui/public/data/`):
+
+- **Lõi thuật toán & Thực nghiệm (`core/`, `simulations/`):** Viết thuần bằng Python + NumPy (không phụ thuộc thư viện tối ưu ngoài), tái lập toàn bộ ví dụ tính tay Mục 13.5, bài toán có ràng buộc Mục 13.6 và 6 bài đo định lượng trên 4 hàm kiểm thử.
+- **Web trực quan & Demo (`web_ui/`):** Ứng dụng đơn trang 4 tuyến đường (`/`, `/thuat-toan`, `/thuc-nghiem`, `/demo`) thay thế slide truyền thống — tích hợp đồ họa 3D, sandbox chạy thuật toán thật trên 7 hàm chuẩn và phòng thí nghiệm **lượng tử hóa bảng màu nén ảnh 24-bit** bằng Hybrid FA trên Web Worker.
+
+### Kết quả thực nghiệm nổi bật
+
+| Bài đo | Bài toán / Cấu hình | Kết quả ghi nhận |
+| :--- | :--- | :--- |
+| **01 · Hội tụ 3D** | Mặt cầu dịch tâm 3D (`n = 20, γ = 0.1, θ = 0.97, t = 500`) | Sai số đạt **`1.01 × 10⁻¹⁴`** (giảm hơn 13 bậc độ lớn) |
+| **02 · Quy mô đàn & 10D** | Mặt cầu 3D & 10D (`n ∈ {5, 10, 20, 50}`, 5 seed) | **`n = 20`** tối ưu trên 10D (`1.58 × 10⁻¹²`, ~2.3s; nhanh gấp ~7.7× so với `n = 50`) |
+| **03 · Độ phức tạp** | CountingProblem 5D (`n = 10 → 160`, 3 seed) | Độ dốc hồi quy log–log = **`2.031`** — khớp sát $\mathcal{O}(n^2)$ |
+| **04 · Độ nhạy $\gamma$** | Mặt cầu 10D (15 tổ hợp $\gamma \times \theta$, `seed = 42`) | Dải tối ưu **$\gamma \in [0.01, 0.1]$** (~$10^{-12}$); $\gamma \ge 1.0$ triệt tiêu lực hút xa |
+| **05 · Làm nguội $\alpha_t$ & Hybrid** | Mặt cầu 5D (`Fixed` vs `θ = 0.97` vs `Hybrid`, 5 seed) | `Fixed`: **0/5** · `Decaying`: **5/5 (100%)** đạt $10^{-3}$ · `Hybrid` tinh chỉnh sâu hơn |
+| **06 · Đa cực trị** | Himmelblau 2D & Rastrigin 2D (`n = 40`, 3 seed) | Bắt trọn **`4 / 4`** cực tiểu toàn cục Himmelblau khi $\gamma = 1.0$ |
+| **Ứng dụng · Nén ảnh RGB** | Lượng tử hóa màu 24-bit (`K = 16`, Hybrid FA, 32 vòng) | Giảm **`83.3%`** bit dữ liệu màu (`24 → 4 bpp`), ảnh mẫu đạt **`27.38 dB`** PSNR |
+
+---
+
+## Cấu trúc thư mục
 
 ```text
 firefly-project/
 ├── core/
-│   ├── __init__.py
-│   ├── problems.py        # TV1 và TV7: Bài toán tối ưu f(x) và hàm phạt Π(x)
-│   ├── parameters.py      # TV2: Khoảng cách r_ij, độ hấp dẫn β, giảm hệ số α
-│   ├── population.py      # TV3: Khởi tạo quần thể, kẹp biên, xếp hạng
-│   └── engine.py          # TV4 và TV5: Phương trình di chuyển và vòng lặp chính
+│   ├── problems.py        # Bài toán không ràng buộc (f) & hàm phạt tĩnh có ràng buộc (Π)
+│   ├── parameters.py      # Khoảng cách Euclid r_ij, độ hấp dẫn β(r) và cập nhật α_t
+│   ├── population.py      # Khởi tạo quần thể, kẹp biên [Lb, Ub] và xếp hạng đàn
+│   └── engine.py          # Dịch chuyển cặp move_firefly_pair() & bộ giải FireflySolver
 ├── simulations/
-│   ├── __init__.py
-│   ├── demos.py           # TV6 và TV7: Bài toán mẫu mục 13.5 và bài toán có ràng buộc
-│   └── experiments.py     # TV8, TV9, TV10: Hội tụ, độ nhạy tham số và đa cực trị
-├── data_exports/          # Dữ liệu JSON của TV6–TV10
-├── web_ui/                # TV11: Giao diện Web trực quan thay thế Slide
-├── main_export.py         # Script tổng hợp xuất dữ liệu JSON
-├── requirements.txt       # Thư viện cần cài đặt
-├── .gitignore             # Danh sách thư mục và file Git tự động bỏ qua
-└── README.md              # Tài liệu hướng dẫn làm việc nhóm
+│   ├── demos.py           # Ví dụ tính tay 3D (Mục 13.5) & tối ưu có ràng buộc (Mục 13.6)
+│   └── experiments.py     # 6 bài thực nghiệm hội tụ, cỡ đàn, O(n²), γ/θ, Hybrid và đa cực trị
+├── data_exports/          # 8 file JSON kết quả xuất từ main_export.py
+├── tests/
+│   └── test_tv10.py       # Unit test kiểm tra gom cụm, độ phức tạp, RNG và hợp đồng dữ liệu
+├── web_ui/                # Ứng dụng Web trực quan (React, TypeScript, Three.js, GSAP, Vitest)
+├── main_export.py         # Điểm chạy tổng hợp toàn bộ thực nghiệm và xuất JSON
+└── requirements.txt       # Thư viện Python (numpy)
 ```
 
-## 2. Phân công nhiệm vụ và thứ tự ghép nối
+---
 
-Bên trong mỗi hàm hiện đặt sẵn lệnh `raise NotImplementedError`. Khi làm phần việc của mình, thành viên xóa dòng này và viết thuật toán trả về đúng định dạng Output mẫu ghi trong hàm.
+## Hướng dẫn cài đặt & chạy nhanh
 
-| Thành viên | Nhánh gợi ý | File phụ trách | Class và hàm cần hoàn thiện | Giai đoạn |
-| :--- | :--- | :--- | :--- | :--- |
-| **TV1** | `tv1` | `core/problems.py` | Class `UnconstrainedProblem` | Giai đoạn 1 |
-| **TV2** | `tv2` | `core/parameters.py` | Class `FAParameters` | Giai đoạn 1 |
-| **TV3** | `tv3` | `core/population.py` | `init_population`, `find_limits`, `rank_fireflies` | Giai đoạn 1 |
-| **TV4** | `tv4` | `core/engine.py` | Hàm `move_firefly_pair` | Giai đoạn 2 |
-| **TV5** | `tv5` | `core/engine.py` | Class `FireflySolver` | Giai đoạn 2 |
-| **TV6** | `tv6` | `simulations/demos.py` | Hàm `run_worked_example_13_5` | Giai đoạn 3 |
-| **TV7** | `tv7` | `core/problems.py`, `simulations/demos.py` | Class `ConstrainedProblem`, hàm `run_constrained_demo` | Giai đoạn 2 và 3 |
-| **TV8** | `tv8` | `simulations/experiments.py` | Hàm `exp_convergence_benchmark` | Giai đoạn 3 |
-| **TV9** | `tv9` | `simulations/experiments.py` | Hàm `exp_parameter_sensitivity` | Giai đoạn 3 |
-| **TV10** | `tv10` | `simulations/experiments.py`, `main_export.py` | Hàm `exp_multimodal_optimization`, hàm `export_all_to_json` | Giai đoạn 3 và 4 |
-| **TV11** | `tv11` | `web_ui/` | Giao diện Web đọc 6 file JSON trong `data_exports/` | Giai đoạn 5 |
+### 1. Chạy nhánh Python (Thuật toán & Thực nghiệm)
 
-Lưu ý quan trọng khi viết code:
-1. Không tự ý đổi tên class, tên hàm, tên tham số đầu vào hoặc tên key trong `dict` trả về để đảm bảo ghép nối mượt với các thành viên sau.
-2. Chỉ sửa đúng hàm và class được giao, đặc biệt tại các file có nhiều thành viên dùng chung gồm `core/problems.py`, `core/engine.py`, `simulations/demos.py` và `simulations/experiments.py`.
-
-## 3. Lần đầu tham gia: Clone dự án và cài môi trường
-
-Lệnh `git clone` **chỉ thực hiện đúng một lần duy nhất** lúc mới bắt đầu tải dự án về máy. Những ngày sau hoặc khi chờ tới giai đoạn nhiệm vụ của mình, bạn **không cần xóa thư mục đi để clone lại**.
-
-### Bước 1: Chấp nhận lời mời cộng tác trên GitHub
-
-Trước khi thao tác, mở email hoặc truy cập https://github.com/gmaanx/firefly-project/invitations và bấm **Accept invitation** để tài khoản của bạn có quyền đẩy nhánh lên kho mã nguồn chung.
-
-### Bước 2: Tải dự án về máy tính
-
-Mở Terminal hoặc PowerShell tại thư mục muốn lưu bài rồi chạy:
+Yêu cầu **Python 3.8+** và **NumPy**:
 
 ```bash
 git clone https://github.com/gmaanx/firefly-project.git
 cd firefly-project
-```
 
-Mặc định sau khi `git clone`, máy bạn sẽ tải về nhánh gốc `main`. Nếu muốn tải thêm một nhánh cụ thể của thành viên khác đã có trên GitHub về máy để xem hoặc chạy thử, dùng lệnh:
-
-```bash
-git fetch origin
-git switch ten_nhanh
-```
-
-### Bước 3: Tạo môi trường ảo và cài thư viện
-
-File `.gitignore` đã tự động bỏ qua cả `.venv` lẫn `venv`, nên thư mục môi trường ảo sẽ không bị đẩy nhầm lên GitHub.
-
-Trên Windows PowerShell:
-
-```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# macOS / Linux:      source .venv/bin/activate
+
 pip install -r requirements.txt
 ```
 
-Trên Windows CMD:
-
-```cmd
-python -m venv .venv
-.venv\Scripts\activate.bat
-pip install -r requirements.txt
-```
-
-Trên macOS hoặc Linux:
+Các lệnh chạy chính:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+# Kiểm định unit test (~0.1s)
+python -m unittest tests/test_tv10.py -v
+
+# Chạy toàn bộ thực nghiệm và xuất lại 8 file JSON vào data_exports/ (~1–2 phút)
+python main_export.py
 ```
 
-## 4. Khi tới lượt nhiệm vụ của bạn: Có cần clone lại không?
+Ví dụ gọi nhanh bộ giải `FireflySolver` trực tiếp bằng Python:
 
-Câu trả lời là **KHÔNG cần clone lại**. Khi các thành viên ở giai đoạn trước đã gộp code xong vào `main` và báo tới lượt bạn làm, bạn chỉ cần mở lại thư mục `firefly-project` đã có sẵn trên máy và làm theo một trong hai trường hợp dưới đây:
+```python
+import numpy as np
+from core.problems import UnconstrainedProblem
+from core.parameters import FAParameters
+from core.engine import FireflySolver
 
-### Trường hợp 1: Bạn bắt đầu nhiệm vụ lần đầu và chưa tạo nhánh cá nhân
+np.random.seed(42)
+res = FireflySolver(
+    problem=UnconstrainedProblem(d=3),
+    params=FAParameters(alpha0=1.0, beta0=1.0, gamma=0.1, theta=0.97),
+    n_fireflies=20,
+).run(t_max=500)
 
-Chuyển về nhánh `main`, kéo toàn bộ code mới nhất mà các bạn giai đoạn trước vừa hoàn thành về máy, sau đó mới tách nhánh riêng cho mình:
-
-```text
-                                       o---o---o  nhánh tv6 (git switch -c tv6)
-                                      /
-o---------o---------o----------------o---> nhánh main (sau khi git pull origin main)
-  (TV1 đến TV5 đã Merge xong vào main)
+print("nbest =", np.round(res["nbest"], 6))  # [1. 1. 1.]
+print("fbest =", f"{res['fbest']:.3e}")      # 1.007e-14
 ```
 
-Lệnh thực hiện:
+### 2. Chạy giao diện Web trực quan (`web_ui/`)
+
+Yêu cầu **Node.js 18+**:
 
 ```bash
-git switch main
-git pull origin main
-git switch -c tv6
+cd web_ui
+npm install
+
+npm test          # Kiểm thử Vitest (đối chiếu độ khớp bộ giải TS <-> Python & schema JSON)
+npm run build     # Kiểm tra kiểu TypeScript và build bản sản xuất
+npm run preview   # Khởi chạy máy chủ trình chiếu tại http://localhost:4173
 ```
 
-Thay `tv6` bằng tên nhánh của bạn theo bảng phân công ở Mục 2. Nhờ tạo nhánh sau khi `git pull origin main`, nhánh `tv6` của bạn sẽ có sẵn đầy đủ code của TV1 đến TV5 để chạy ghép nối.
+*(Hoặc dùng `npm run dev` khi phát triển. Nếu vừa chạy lại `python main_export.py`, chạy thêm `npm run prepare-data` để đồng bộ JSON vào `web_ui/public/data/`.)*
 
-### Trường hợp 2: Bạn đã tạo nhánh cá nhân từ trước hoặc làm nhiệm vụ ở nhiều giai đoạn như TV7 và TV10
+**Phím tắt hỗ trợ khi trình chiếu trên Web:**
+- `1` – `4`: Chuyển nhanh Trang chủ (`/`) · Thuật toán (`/thuat-toan`) · Thực nghiệm (`/thuc-nghiem`) · Mô phỏng (`/demo`).
+- `Space`: Chạy / tạm dừng mô phỏng tại Lab 1 (`/demo`).
+- `←` / `→`: Lướt qua lại 6 bài đo (`/thuc-nghiem/...`) hoặc 11 thành viên (`/phan-cong/...`).
+- `Esc`: Quay về trang tổng hoặc đóng menu · `M`: Mở / đóng menu điều hướng · `F11`: Toàn màn hình.
 
-Nếu bạn đã lỡ tạo nhánh cá nhân từ mấy hôm trước khi `main` chưa có code mới, hoặc nay bạn bước sang làm nhiệm vụ thứ hai ở giai đoạn sau, hãy cập nhật code mới nhất từ `main` đắp sang nhánh của bạn:
+---
 
-```text
-o---------o--------------------o---> nhánh main (git pull origin main)
-           \                    \
-            o------o-------------o---o---> nhánh tv7 (git merge main rồi code tiếp)
-             (code cũ của TV7)
-```
+## Phân công thành viên
 
-Lệnh thực hiện:
+| STT | Thành viên | Mã | Giai đoạn | File / Module | Nhiệm vụ chính |
+| :-: | :--- | :-: | :-: | :--- | :--- |
+| 01 | **Huỳnh Triết** | `TV1` | GĐ 01 | `core/problems.py` | Phát biểu bài toán cực tiểu $D$ chiều, ý tưởng sinh học (Mục 13.1–13.3) và lớp `UnconstrainedProblem`. |
+| 02 | **Bảo Ngân** | `TV2` | GĐ 01 | `core/parameters.py` | Quy luật giảm sáng $\beta(r)$, các tham số $\alpha, \beta_0, \gamma, \theta$ (Mục 13.2.1, 13.2.3) và lớp `FAParameters`. |
+| 03 | **Quỳnh Trâm** | `TV3` | GĐ 02 | `core/population.py` | Sơ đồ khối 5 bước (Algorithm 12) cùng các hàm `init_population`, `find_limits`, `rank_fireflies`. |
+| 04 | **Nhật Mai** | `TV4` | GĐ 03 | `core/engine.py` | Phân tích phương trình dịch chuyển (13.3), bước nhiễu ngẫu nhiên và cài đặt `move_firefly_pair`. |
+| 05 | **Trâm Anh** | `TV5` | GĐ 03 | `core/engine.py` | Vòng lặp lồng nhau $\mathcal{O}(n^2)$, đối chiếu mã Matlab/C++ và ghép bộ giải `FireflySolver`. |
+| 06 | **Tấn Thịnh** | `TV6` | GĐ 04 | `simulations/demos.py` | Giải tay chi tiết ví dụ 5 đom đóm 3D (Mục 13.5) và viết `run_worked_example_13_5`. |
+| 07 | **An Khang** | `TV7` | GĐ 04 | `core/problems.py`, `simulations/demos.py` | Tối ưu có ràng buộc bằng hàm phạt tĩnh $\Pi(\mathbf{x})$ (Mục 13.6), `ConstrainedProblem` và `run_constrained_demo`. |
+| 08 | **Thiên Đức** | `TV8` | GĐ 05 | `simulations/experiments.py` | Thực nghiệm tốc độ hội tụ ở $t \in \{100, 200, 500\}$ và khảo sát quy mô đàn $n$ trên 3D/10D (`exp_convergence_benchmark`). |
+| 09 | **Nguyễn Ân** | `TV9` | GĐ 05 | `simulations/experiments.py` | Thực nghiệm độ nhạy 15 tổ hợp $(\gamma, \theta)$ trên không gian 10D (`exp_parameter_sensitivity`). |
+| 10 | **Tiến Tài** | `TV10` | GĐ 05 | `simulations/experiments.py`, `main_export.py` | Tách đàn đa cực trị (Himmelblau, Rastrigin), đo độ phức tạp $\mathcal{O}(n^2)$, so sánh Hybrid FA và xuất 8 file JSON. |
+| 11 | **Gia Mẫn** | `TV11` | GĐ 06 | `web_ui/` | Xây dựng giao diện web tương tác, sandbox mô phỏng 7 hàm chuẩn và ứng dụng nén ảnh RGB 24-bit bằng Hybrid FA. |
 
-```bash
-git switch main
-git pull origin main
-git switch tv7
-git merge main
-```
+---
 
-## 5. Hướng dẫn trực quan cách phân nhánh và chuyển nhánh
+## Tài liệu tham khảo
 
-Tuyệt đối không viết code trực tiếp khi đang đứng ở nhánh `main`. Sơ đồ luồng phân nhánh và gộp nhánh của cả nhóm như sau:
-
-```text
-                (TV1 tự code riêng)               (TV6 tự code riêng)
-               o---o---o  nhánh tv1              o---o---o  nhánh tv6
-              /         \                       /         \
-o------------o-----------o------------o--------o-----------o---> nhánh main (bản gốc chuẩn)
-              \                      /
-               o-------o-------o----o  nhánh tv2
-                (TV2 tự code riêng)    (Merge vào main)
-```
-
-### Tạo nhánh mới bằng cờ `-c` hoặc `-b`
-
-Sau khi đã đứng ở bản `main` mới nhất, dùng một trong hai lệnh tương đương dưới đây để vừa tạo nhánh mới vừa chuyển sang nhánh đó. Ví dụ cho TV2:
-
-```bash
-# Cách 1 dùng lệnh git switch kèm cờ -c viết tắt của create
-git switch -c tv2
-
-# Cách 2 dùng lệnh git checkout kèm cờ -b viết tắt của branch
-git checkout -b tv2
-```
-
-### Kiểm tra nhánh hiện tại trước khi gõ code
-
-Luôn chạy lệnh dưới đây trước khi sửa file:
-
-```bash
-git branch
-```
-
-Màn hình sẽ hiện danh sách nhánh trên máy bạn như sau:
-
-```text
-  main
-* tv2
-```
-
-Phải chắc chắn dấu sao `*` đang nằm trước tên nhánh cá nhân của bạn như `* tv2` chứ không nằm trước `main`.
-
-### Chuyển qua lại giữa các nhánh đã tạo sẵn
-
-Cờ `-c` và `-b` chỉ dùng duy nhất một lần lúc khởi tạo nhánh mới. Những ngày làm việc tiếp theo, khi nhánh đã có sẵn trên máy, chỉ gõ tên nhánh mà không thêm `-c` hay `-b`:
-
-```bash
-git switch tv2
-# Hoặc
-git checkout tv2
-```
-
-Lưu ý trước khi chuyển sang nhánh khác, bạn nhớ lưu và `git commit` những gì đang sửa dở ở nhánh hiện tại.
-
-## 6. Lưu code, đẩy nhánh lên GitHub và gửi yêu cầu Request Merge
-
-Sau khi viết xong code trên nhánh cá nhân và chạy thử ổn định, thực hiện lần lượt các bước sau để gửi yêu cầu gộp code vào `main`:
-
-### Bước 1: Kiểm tra lại các file đã sửa
-
-```bash
-git status
-git diff
-```
-
-Đảm bảo chỉ có đúng file thuộc nhiệm vụ của bạn bị thay đổi, không sửa nhầm sang phần của thành viên khác.
-
-### Bước 2: Đóng gói thay đổi bằng git add và git commit
-
-Chỉ `git add` đúng tên file bạn phụ trách để không đẩy nhầm các file nháp chạy thử:
-
-```bash
-git add core/parameters.py
-git commit -m "TV2 hoan thanh class FAParameters"
-```
-
-### Bước 3: Đồng bộ với main lần cuối và đẩy nhánh lên GitHub
-
-```bash
-git fetch origin
-git merge origin/main
-git push -u origin tv2
-```
-
-Thay `tv2` bằng tên nhánh của bạn. Từ lần đẩy thứ hai trở đi trên cùng nhánh đó, chỉ cần gõ ngắn gọn `git push` là đủ.
-
-### Bước 4: Tạo yêu cầu gộp code Pull Request trên GitHub
-
-Trên GitHub, thao tác xin gộp nhánh của bạn vào `main` được gọi là tạo **Pull Request**. Thực hiện chi tiết như sau:
-
-1. Mở trình duyệt truy cập https://github.com/gmaanx/firefly-project.
-2. **Cách nhanh ngay sau khi vừa push**: Ở đầu trang sẽ xuất hiện khung màu vàng hiện tên nhánh bạn vừa đẩy lên, bấm ngay nút màu xanh **Compare & pull request**.
-3. **Cách làm nếu không thấy khung màu vàng**:
-   * Bấm vào thẻ **Pull requests** trên thanh menu ngang hoặc vào thẳng https://github.com/gmaanx/firefly-project/pulls.
-   * Bấm nút màu xanh **New pull request** ở góc phải.
-   * Nhìn hai ô chọn nhánh có mũi tên chỉ từ phải sang trái như hình minh họa dưới đây, giữ nguyên ô bên trái **base** là **`main`** và bấm chọn ô bên phải **compare** là nhánh của bạn như **`tv2`**:
-     ```text
-     [ base: main ]   <--- gop vao ---   [ compare: tv2 ]
-     (Nhanh goc nhan code)               (Nhanh ca nhan cua ban)
-     ```
-   * Kéo xuống dưới xem lại phần code thay đổi rồi bấm nút xanh **Create pull request**.
-4. Tại trang điền thông tin:
-   * Ô tiêu đề ghi rõ mã thành viên và nội dung đã làm, ví dụ `TV2 hoan thanh class FAParameters`.
-   * Ô mô tả bên dưới ghi ngắn gọn kết quả chạy thử nếu cần.
-   * Bấm nút xanh **Create pull request** để hoàn tất gửi yêu cầu gộp code, sau đó nhắn lên nhóm chat để nhóm trưởng kiểm tra.
-
-Mẹo quan trọng: Nếu sau khi đã gửi Pull Request mà nhóm trưởng góp ý cần sửa lại vài dòng code, bạn **không cần đóng hay tạo lại Pull Request mới**. Bạn chỉ việc mở lại nhánh cá nhân dưới máy, sửa code, chạy lại `git add`, `git commit` và `git push` thì trang Pull Request cũ trên GitHub sẽ tự động cập nhật theo code mới nhất của bạn.
-
-## 7. Hướng dẫn duyệt và gộp code Merge vào nhánh main
-
-Tất cả thành viên trong danh sách Collaborators đều có nút bấm gộp code, tuy nhiên cả nhóm thống nhất báo nhóm trưởng kiểm tra trước khi bấm gộp để tránh đè code ở các file dùng chung.
-
-### Cách 1: Duyệt và gộp trực tiếp trên web GitHub
-
-1. Mở danh sách yêu cầu tại https://github.com/gmaanx/firefly-project/pulls và bấm vào Pull Request của thành viên.
-2. Mở thẻ **Files changed** để rà soát các dòng thêm mới màu xanh và dòng xóa đi màu đỏ, đảm bảo chỉ xóa đúng dòng `raise NotImplementedError` của thành viên đó chứ không xóa nhầm hàm của người khác.
-3. Quay lại thẻ **Conversation**:
-   * Nếu hiện thông báo xanh **This branch has no conflicts with the base branch** thì bấm **Merge pull request** rồi bấm **Confirm merge**.
-   * Nếu hiện cảnh báo xung đột thì bấm nút **Resolve conflicts** ngay trên web, giữ lại phần code đúng của cả hai thành viên, xóa các dòng đánh dấu `<<<<<<<`, `=======`, `>>>>>>>`, sau đó bấm **Mark as resolved** rồi **Commit merge** và tiến hành **Merge pull request**.
-
-### Cách 2: Gộp bằng dòng lệnh trên máy tính
-
-Nếu muốn kéo nhánh của thành viên về chạy thử trên máy trước khi gộp vào `main`, dùng chuỗi lệnh sau:
-
-```bash
-git fetch origin
-git switch main
-git pull origin main
-git merge origin/tv2
-git push origin main
-```
-
-## 8. Một số lệnh cứu nguy thường gặp
-
-1. Lỡ tay sửa nhầm vào file của thành viên khác khi chưa commit và muốn khôi phục file đó về nguyên trạng ban đầu:
-   ```bash
-   git restore duong_dan/ten_file.py
-   ```
-2. Muốn kiểm tra xem lịch sử các lần lưu commit trên nhánh hiện tại đã có những gì:
-   ```bash
-   git log --oneline -n 5
-   ```
-3. Xuất toàn bộ 6 file JSON cho giao diện Web sau khi từ TV1 đến TV10 đã hoàn tất và gộp hết vào `main`:
-   ```bash
-   python main_export.py
-   ```
+- Xin-She Yang (2008), *Nature-Inspired Metaheuristic Algorithms*, Luniver Press — **Chương 13: Firefly Algorithm** (Mục 13.1 – 13.7, Algorithm 12, Listing 13.1 – 13.4).
+- Xin-She Yang (2009), *Firefly Algorithms for Multimodal Optimization*, Stochastic Algorithms: Foundations and Applications (SAGA), LNCS 5792, pp. 169–178.
